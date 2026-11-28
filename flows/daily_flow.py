@@ -1,4 +1,4 @@
-"""Prefect flow — daily job-market observatory pipeline.
+"""Prefect flow — daily job-market intelligence pipeline.
 
 Usage
 -----

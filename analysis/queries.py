@@ -1,4 +1,4 @@
-"""Interactive analytical queries against the job-market observatory.
+"""Interactive analytical queries against the job-market intelligence.
 
 Run all built-in queries::
 
