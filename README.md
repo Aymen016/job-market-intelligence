@@ -1,4 +1,6 @@
-# Job Market Observatory
+# Job Market Intelligence
+
+[![CI](https://github.com/Aymen016/job-market-intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/Aymen016/job-market-intelligence/actions/workflows/ci.yml)
 
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![TypeScript](https://img.shields.io/badge/frontend-React%20%2B%20TypeScript-61DAFB)
@@ -199,7 +201,7 @@ return JSON read live from the gold/silver Parquet files.
 ## Project layout
 
 ```
-job-market-observatory/
+job-market-intelligence/
 ├── pipeline/
 │   ├── config.py              ← paths, URLs, skills keyword list
 │   ├── bronze.py              ← write raw data to Parquet
@@ -307,7 +309,8 @@ instantly — all bronze files are preserved.
 
 - The WeWorkRemotely scraper currently returns 0 records on most runs — its
   target markup has likely drifted from what `pipeline/extractors/weworkremotely.py`
-  expects. Remotive and Arbeitnow still cover the pipeline.
+  expects. Remotive and Arbeitnow still cover the pipeline. The scraper now logs a warning when
+  it parses 0 jobs from a successful response, so a stale selector is easy to spot.
 - Only Remotive discloses salary; Arbeitnow's `salary_samples` rows come back empty.
 - Trend charts (daily volume, weekly skill trend) are only as deep as your
   collected history — they fill in as the pipeline runs on more days.

@@ -74,5 +74,11 @@ def extract() -> list[dict[str, Any]]:
                 }
             )
 
+    if not jobs:
+        logger.warning(
+            "WeWorkRemotely: parsed 0 jobs from a successful response (%d bytes); "
+            "the page markup may have changed, so check the CSS selectors",
+            len(response.text),
+        )
     logger.info("WeWorkRemotely: scraped %d records", len(jobs))
     return jobs

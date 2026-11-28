@@ -1,4 +1,4 @@
-"""FastAPI backend for the Job Market Observatory dashboard.
+"""FastAPI backend for the Job Market Intelligence dashboard.
 
 Reads directly from the gold and silver Parquet files with DuckDB — no
 database, no ORM, no separate copy of the data. Each request opens a fresh
@@ -18,7 +18,7 @@ DATA_DIR = Path(__file__).parent.parent / "data"
 SILVER_PATH = DATA_DIR / "silver" / "jobs.parquet"
 GOLD_DIR = DATA_DIR / "gold"
 
-app = FastAPI(title="Job Market Observatory API")
+app = FastAPI(title="Job Market Intelligence API")
 
 app.add_middleware(
     CORSMiddleware,

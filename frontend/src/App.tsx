@@ -156,7 +156,7 @@ export default function App() {
     <div className="app">
       <header className="app-header">
         <div>
-          <h1 className="app-header__title">Job Market Observatory</h1>
+          <h1 className="app-header__title">Job Market Intelligence</h1>
           <p className="app-header__subtitle">
             {data.summary.total_jobs.toLocaleString()} open postings across{" "}
             {data.summary.sources} sources · last refreshed {formatDate(data.summary.last_ingest_date)}
