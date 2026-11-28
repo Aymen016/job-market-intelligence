@@ -71,7 +71,7 @@ https://github.com/user-attachments/assets/caa8d9f1-1f96-40de-9eb2-2955b3e9df80
  │                                                                 │
  │  ┌──────────────┐  ┌──────────────┐  ┌────────────────────┐    │
  │  │   Remotive   │  │  Arbeitnow   │  │  WeWorkRemotely    │    │
- │  │  JSON API    │  │  JSON API    │  │  HTML scrape (BS4) │    │
+ │  │  JSON API    │  │  JSON API    │  │  RSS feed          │    │
  │  └──────┬───────┘  └──────┬───────┘  └────────┬───────────┘    │
  │         │                 │                   │                 │
  │         └────────┬────────┘                   │                 │
