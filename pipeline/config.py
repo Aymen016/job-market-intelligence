@@ -16,8 +16,12 @@ for _d in (BRONZE_DIR, SILVER_DIR, GOLD_DIR):
 # ── Source endpoints ──────────────────────────────────────────────────────────
 REMOTIVE_URL  = "https://remotive.com/api/remote-jobs"
 ARBEITNOW_URL = "https://www.arbeitnow.com/api/job-board-api"
-WWR_URL       = "https://weworkremotely.com/"
 WWR_BASE_URL  = "https://weworkremotely.com"
+# Official public RSS feeds (WWR asks that links are attributed back to We Work Remotely).
+# Add more category feeds here, e.g. https://weworkremotely.com/categories/remote-<name>-jobs.rss
+WWR_FEED_URLS: list[str] = [
+    "https://weworkremotely.com/categories/remote-programming-jobs.rss",
+]
 
 # ── HTTP ──────────────────────────────────────────────────────────────────────
 REQUEST_TIMEOUT = 30  # seconds

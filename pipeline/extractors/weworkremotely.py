@@ -1,11 +1,11 @@
-"""We Work Remotely HTML scraper.
+"""We Work Remotely extractor, using the official public RSS feeds.
 
-WWR publishes no public JSON API, so we GET the main listing page and
-extract job cards with BeautifulSoup.
+WWR publishes RSS feeds (all jobs, or one per category) and asks that links are
+attributed back to We Work Remotely. RSS is far more stable than scraping the
+HTML listing page, whose markup changes without notice.
 
-WWR groups jobs by category inside ``<section class="jobs">`` blocks.
-Each job is an ``<li>`` element; the first ``<li>`` in each section is
-a header/divider row that we skip by checking for known CSS classes.
+Feed items carry the title as "Company: Job title", plus region, category,
+type, skills and an HTML description. Missing fields are tolerated.
 """
 from __future__ import annotations
 
@@ -15,70 +15,61 @@ from typing import Any
 import requests
 from bs4 import BeautifulSoup
 
-from pipeline.config import HEADERS, REQUEST_TIMEOUT, WWR_BASE_URL, WWR_URL
+from pipeline.config import HEADERS, REQUEST_TIMEOUT, WWR_FEED_URLS
 
 logger = logging.getLogger(__name__)
 
-# CSS classes that mark non-job rows (headers, "view all" links, dividers)
-_SKIP_CLASSES = frozenset({"view-all", "region-label", "hed"})
+
+def _text(item, name: str) -> str:
+    el = item.find(name)
+    return el.get_text(strip=True) if el else ""
+
+
+def _parse_item(item) -> dict[str, Any] | None:
+    raw_title = _text(item, "title")
+    company, sep, title = raw_title.partition(": ")
+    if not sep:  # no "Company: " prefix
+        company, title = "", raw_title
+
+    url = _text(item, "link") or _text(item, "guid")
+    if not title or not url:
+        return None  # malformed item, skip
+
+    skills = _text(item, "skills")
+    return {
+        "title":       title,
+        "company":     company,
+        "location":    _text(item, "region") or "Worldwide",
+        "category":    _text(item, "category") or "Other",
+        "url":         url,
+        "tags":        [t.strip() for t in skills.split(",") if t.strip()],
+        "description": _text(item, "description"),
+        "salary":      "",
+    }
 
 
 def extract() -> list[dict[str, Any]]:
-    """Scrape job listings from We Work Remotely's public HTML page."""
-    logger.info("WeWorkRemotely: starting scrape of %s", WWR_URL)
-    response = requests.get(WWR_URL, headers=HEADERS, timeout=REQUEST_TIMEOUT)
-    response.raise_for_status()
-
-    soup = BeautifulSoup(response.text, "lxml")
+    """Fetch job listings from the configured We Work Remotely RSS feeds."""
     jobs: list[dict[str, Any]] = []
+    seen_urls: set[str] = set()
 
-    for section in soup.select("section.jobs"):
-        # Derive category name from the section heading
-        heading = section.find("h2")
-        category = heading.get_text(strip=True) if heading else "Other"
+    for feed_url in WWR_FEED_URLS:
+        logger.info("WeWorkRemotely: fetching %s", feed_url)
+        response = requests.get(feed_url, headers=HEADERS, timeout=REQUEST_TIMEOUT)
+        response.raise_for_status()  # let the flow's retry logic handle failures
 
-        for li in section.select("li"):
-            # Skip header / divider / "View All" rows
-            row_classes = set(li.get("class", []))
-            if row_classes & _SKIP_CLASSES:
-                continue
-
-            link_el = li.select_one("a[href]")
-            if not link_el:
-                continue
-
-            href: str = link_el.get("href", "")
-            url = f"{WWR_BASE_URL}{href}" if href.startswith("/") else href
-
-            title_el   = li.select_one(".title")
-            company_el = li.select_one(".company")
-            region_el  = li.select_one(".region, .flag-flag")
-
-            title   = title_el.get_text(strip=True)   if title_el   else ""
-            company = company_el.get_text(strip=True)  if company_el else ""
-            region  = region_el.get_text(strip=True)   if region_el  else "Worldwide"
-
-            if not title:
-                continue  # malformed row — skip silently
-
-            jobs.append(
-                {
-                    "title":       title,
-                    "company":     company,
-                    "location":    region,
-                    "category":    category,
-                    "url":         url,
-                    "tags":        [],
-                    "description": "",
-                    "salary":      "",
-                }
-            )
+        soup = BeautifulSoup(response.content, "xml")
+        for item in soup.find_all("item"):
+            job = _parse_item(item)
+            if job and job["url"] not in seen_urls:
+                seen_urls.add(job["url"])
+                jobs.append(job)
 
     if not jobs:
         logger.warning(
-            "WeWorkRemotely: parsed 0 jobs from a successful response (%d bytes); "
-            "the page markup may have changed, so check the CSS selectors",
-            len(response.text),
+            "WeWorkRemotely: parsed 0 jobs from %d feed(s); the feed format "
+            "may have changed, so check the item field names",
+            len(WWR_FEED_URLS),
         )
-    logger.info("WeWorkRemotely: scraped %d records", len(jobs))
+    logger.info("WeWorkRemotely: collected %d records", len(jobs))
     return jobs

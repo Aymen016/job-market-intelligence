@@ -51,7 +51,7 @@ https://github.com/user-attachments/assets/caa8d9f1-1f96-40de-9eb2-2955b3e9df80
 ## Features
 
 - **Three ingestion sources** — Remotive and Arbeitnow JSON APIs, plus a
-  WeWorkRemotely HTML scraper — running in parallel with automatic retries.
+  WeWorkRemotely RSS feed — running in parallel with automatic retries.
 - **Medallion architecture** (bronze → silver → gold) so raw data is never lost
   and the whole history can be reprocessed if the cleaning logic changes.
 - **~90 skill keywords** auto-tagged on every posting, with demand rankings and
@@ -71,7 +71,7 @@ https://github.com/user-attachments/assets/caa8d9f1-1f96-40de-9eb2-2955b3e9df80
  │                                                                 │
  │  ┌──────────────┐  ┌──────────────┐  ┌────────────────────┐    │
  │  │   Remotive   │  │  Arbeitnow   │  │  WeWorkRemotely    │    │
- │  │  JSON API    │  │  JSON API    │  │  HTML scrape (BS4) │    │
+ │  │  JSON API    │  │  JSON API    │  │  RSS feed          │    │
  │  └──────┬───────┘  └──────┬───────┘  └────────┬───────────┘    │
  │         │                 │                   │                 │
  │         └────────┬────────┘                   │                 │
@@ -210,7 +210,7 @@ job-market-intelligence/
 │   └── extractors/
 │       ├── remotive.py        ← Remotive JSON API
 │       ├── arbeitnow.py       ← Arbeitnow JSON API (paginated)
-│       └── weworkremotely.py  ← WeWorkRemotely HTML scraper
+│       └── weworkremotely.py  ← WeWorkRemotely RSS feed
 ├── flows/
 │   └── daily_flow.py          ← Prefect flow + tasks + schedule
 ├── analysis/
@@ -286,7 +286,7 @@ duckdb.execute("SELECT * FROM read_parquet('data/gold/skill_cooccurrence.parquet
 |---|---|---|
 | [Remotive](https://remotive.com/api/remote-jobs) | JSON API | No auth required; up to ~300 jobs/call |
 | [Arbeitnow](https://www.arbeitnow.com/api/job-board-api) | JSON API (paginated) | No auth required; up to 5 pages × ~100 jobs |
-| [We Work Remotely](https://weworkremotely.com/) | HTML scrape (BeautifulSoup) | No API; scrapes listing page |
+| [We Work Remotely](https://weworkremotely.com/remote-job-rss-feed) | Public RSS feed | Programming category feed; links are attributed to We Work Remotely |
 
 ---
 
@@ -307,10 +307,10 @@ instantly — all bronze files are preserved.
 
 ## Known limitations
 
-- The WeWorkRemotely scraper currently returns 0 records on most runs — its
-  target markup has likely drifted from what `pipeline/extractors/weworkremotely.py`
-  expects. Remotive and Arbeitnow still cover the pipeline. The scraper now logs a warning when
-  it parses 0 jobs from a successful response, so a stale selector is easy to spot.
+- The WeWorkRemotely extractor reads the site's official RSS feed and is tested
+  against a saved sample, not the live feed. If a run logs "parsed 0 jobs", the
+  feed format has changed: update the field names in
+  `pipeline/extractors/weworkremotely.py` and the fixture in `tests/`.
 - Only Remotive discloses salary; Arbeitnow's `salary_samples` rows come back empty.
 - Trend charts (daily volume, weekly skill trend) are only as deep as your
   collected history — they fill in as the pipeline runs on more days.
